@@ -1,0 +1,157 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-12">
+      <h1 class="mb-4">Productos</h1>
+      
+      <!-- Filtros -->
+      <div class="card mb-4">
+        <div class="card-body">
+          <form method="GET" action="/products" class="row g-3">
+            <div class="col-md-3">
+              <label for="category" class="form-label">Categoría</label>
+              <select name="category" id="category" class="form-select">
+                <option value="">Todas las categorías</option>
+                <option value="manga" {{#if (eq filters.category "manga")}}selected{{/if}}>Manga</option>
+                <option value="novela" {{#if (eq filters.category "novela")}}selected{{/if}}>Novela</option>
+                <option value="comic" {{#if (eq filters.category "comic")}}selected{{/if}}>Cómic</option>
+                <option value="merchandise" {{#if (eq filters.category "merchandise")}}selected{{/if}}>Merchandise</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="sort" class="form-label">Ordenar por precio</label>
+              <select name="sort" id="sort" class="form-select">
+                <option value="">Sin ordenar</option>
+                <option value="asc" {{#if (eq filters.sort "asc")}}selected{{/if}}>Menor a mayor</option>
+                <option value="desc" {{#if (eq filters.sort "desc")}}selected{{/if}}>Mayor a menor</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="limit" class="form-label">Productos por página</label>
+              <select name="limit" id="limit" class="form-select">
+                <option value="5">5</option>
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+              <button type="submit" class="btn btn-primary me-2">Filtrar</button>
+              <a href="/products" class="btn btn-secondary">Limpiar</a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Lista de productos -->
+      <div class="row">
+        {{#each products}}
+        <div class="col-md-6 col-lg-4 mb-4">
+          <div class="card h-100">
+            {{#if thumbnails.length}}
+            <img src="{{thumbnails.[0]}}" class="card-img-top" alt="{{title}}" style="height: 200px; object-fit: cover;">
+            {{else}}
+            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+              <span class="text-muted">Sin imagen</span>
+            </div>
+            {{/if}}
+            <div class="card-body d-flex flex-column">
+              <h5 class="card-title">{{title}}</h5>
+              <p class="card-text text-muted">{{description}}</p>
+              <div class="mt-auto">
+                <p class="card-text">
+                  <strong>Precio: {{formatPrice price}}</strong><br>
+                  <small class="text-muted">Categoría: {{category}}</small><br>
+                  <small class="text-muted">Stock: {{stock}}</small>
+                </p>
+                <div class="d-flex gap-2">
+                  <a href="/products/{{_id}}" class="btn btn-outline-primary btn-sm">Ver detalles</a>
+                  <button class="btn btn-primary btn-sm" onclick="addToCart('{{_id}}')">Agregar al carrito</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {{else}}
+        <div class="col-12">
+          <div class="alert alert-info text-center">
+            <h4>No se encontraron productos</h4>
+            <p>Intenta ajustar los filtros de búsqueda.</p>
+          </div>
+        </div>
+        {{/each}}
+      </div>
+
+      <!-- Paginación -->
+      {{#if pagination.totalPages}}
+      <nav aria-label="Paginación de productos">
+        <ul class="pagination justify-content-center">
+          {{#if pagination.hasPrevPage}}
+          <li class="page-item">
+            <a class="page-link" href="/products?page={{pagination.prevPage}}&limit={{pagination.limit}}&category={{filters.category}}&sort={{filters.sort}}">Anterior</a>
+          </li>
+          {{/if}}
+          
+          {{#each (range pagination.currentPage pagination.totalPages)}}
+          <li class="page-item {{#if (eq this ../pagination.currentPage)}}active{{/if}}">
+            <a class="page-link" href="/products?page={{this}}&limit={{../pagination.limit}}&category={{../filters.category}}&sort={{../filters.sort}}">{{this}}</a>
+          </li>
+          {{/each}}
+          
+          {{#if pagination.hasNextPage}}
+          <li class="page-item">
+            <a class="page-link" href="/products?page={{pagination.nextPage}}&limit={{pagination.limit}}&category={{filters.category}}&sort={{filters.sort}}">Siguiente</a>
+          </li>
+          {{/if}}
+        </ul>
+      </nav>
+      {{/if}}
+    </div>
+  </div>
+</div>
+
+<script>
+function addToCart(productId) {
+  // Crear un carrito temporal o usar uno existente
+  let cartId = localStorage.getItem('cartId');
+  
+  if (!cartId) {
+    // Crear nuevo carrito
+    fetch('/api/carts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      cartId = data._id;
+      localStorage.setItem('cartId', cartId);
+      addProductToCart(cartId, productId);
+    })
+    .catch(error => {
+      console.error('Error al crear carrito:', error);
+      alert('Error al crear carrito');
+    });
+  } else {
+    addProductToCart(cartId, productId);
+  }
+}
+
+function addProductToCart(cartId, productId) {
+  fetch(`/api/carts/${cartId}/product/${productId}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ quantity: 1 })
+  })
+  .then(response => response.json())
+  .then(data => {
+    alert('Producto agregado al carrito');
+  })
+  .catch(error => {
+    console.error('Error al agregar producto:', error);
+    alert('Error al agregar producto al carrito');
+  });
+}
+</script>
